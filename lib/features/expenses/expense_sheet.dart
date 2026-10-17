@@ -97,10 +97,10 @@ class _ExpenseSheetState extends State<_ExpenseSheet> {
     try {
       final result = await call();
       if (mounted) Navigator.pop(context, result);
-    } on ApiException catch (e) {
+    } catch (e) {
       if (mounted) {
         setState(() {
-          _apiError = e.message;
+          _apiError = errorText(e);
           _busy = false;
         });
       }

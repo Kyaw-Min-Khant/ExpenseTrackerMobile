@@ -33,7 +33,10 @@ class _LoginPageState extends State<LoginPage> {
   void _submit() {
     _slowTimer?.cancel();
     setState(() => _slow = false);
-    _slowTimer = Timer(const Duration(seconds: 5), () => mounted ? setState(() => _slow = true) : null);
+    _slowTimer = Timer(
+      const Duration(seconds: 5),
+      () => mounted ? setState(() => _slow = true) : null,
+    );
     context.read<AuthCubit>().login(_email.text, _password.text);
   }
 
@@ -54,57 +57,96 @@ class _LoginPageState extends State<LoginPage> {
                   child: Container(
                     width: 64,
                     height: 64,
-                    decoration: BoxDecoration(color: Palette.hero, borderRadius: BorderRadius.circular(20)),
-                    child: const Icon(Icons.account_balance_wallet_outlined, color: Palette.heroBar, size: 30),
+                    decoration: BoxDecoration(
+                      color: Palette.hero,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Icon(
+                      Icons.account_balance_wallet_outlined,
+                      color: Palette.heroBar,
+                      size: 30,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text("Know what's left\nto spend, every day.",
-                    style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.1)),
+                Text(
+                  "Know what's left\nto spend, every day.",
+                  style: text.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    height: 1.1,
+                  ),
+                ),
                 const SizedBox(height: 12),
-                Text('Log in with your messaging app account.', style: text.bodyLarge?.copyWith(color: Palette.muted)),
+                Text(
+                  'Log in with your messaging app account.',
+                  style: text.bodyLarge?.copyWith(color: Palette.muted),
+                ),
                 const SizedBox(height: 40),
                 TextField(
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
-                  decoration: const InputDecoration(labelText: 'Email', hintText: 'name@example.com'),
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    hintText: 'name@example.com',
+                  ),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: _password,
                   obscureText: _obscure,
                   autofillHints: const [AutofillHints.password],
-                  onSubmitted: (_) => state.busy || noBaseUrl ? null : _submit(),
+                  onSubmitted: (_) =>
+                      state.busy || noBaseUrl ? null : _submit(),
                   decoration: InputDecoration(
                     labelText: 'Password',
                     suffixIcon: IconButton(
                       tooltip: _obscure ? 'Show password' : 'Hide password',
-                      icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                      icon: Icon(
+                        _obscure
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
                       onPressed: () => setState(() => _obscure = !_obscure),
                     ),
                   ),
                 ),
                 if (error != null) ...[
                   const SizedBox(height: 12),
-                  Row(children: [
-                    const Icon(Icons.error_outline, size: 18, color: Palette.over),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(error, style: const TextStyle(color: Palette.over, fontWeight: FontWeight.w600))),
-                  ]),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.error_outline,
+                        size: 18,
+                        color: Palette.over,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          error,
+                          style: const TextStyle(
+                            color: Palette.over,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
                 const SizedBox(height: 20),
                 FilledButton(
                   onPressed: state.busy || noBaseUrl ? null : _submit,
                   child: state.busy
-                      ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                        )
                       : const Text('Log in'),
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  state.busy && _slow
-                      ? 'Waking up server…'
-                      : 'First login can take up to a minute while the server wakes up.',
+                  state.busy && _slow ? 'Waking up server…' : 'First login can take up to a minute while the server wakes up.',
                   textAlign: TextAlign.center,
                   style: text.bodySmall?.copyWith(color: Palette.muted),
                 ),

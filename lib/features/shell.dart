@@ -41,6 +41,8 @@ class _ShellState extends State<Shell> {
   }
 
   Future<void> _openSheet([Expense? existing]) async {
+    if (categories.state.data == null) await categories.load();
+    if (!mounted) return;
     final result = await showExpenseSheet(
       context,
       api: api,
@@ -87,7 +89,15 @@ class _ShellState extends State<Shell> {
               report.load();
             }),
             const ReportsPage(),
-            MorePage(email: widget.email, onBudgetsChanged: status.load),
+            MorePage(
+              email: widget.email,
+              onBudgetsChanged: status.load,
+              onCategoriesChanged: () {
+                status.load();
+                report.load();
+                list.setFilter(month: list.state.month);
+              },
+            ),
           ],
         ),
         floatingActionButton: _tab < 2

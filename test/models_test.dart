@@ -31,7 +31,7 @@ void main() {
         spentAt: DateTime(2026, 10, 17),
         description: '',
       ).toJson(),
-      {'amount': 5000, 'currency': 'MMK', 'categoryId': 'c1', 'paymentMethod': 'KBZ_PAY', 'spentAt': '2026-10-17'},
+      {'amount': 5000, 'currency': 'MMK', 'categoryId': 'c1', 'paymentMethod': 'KBZ_PAY', 'spentAt': '2026-10-17', 'description': ''},
     );
   });
 

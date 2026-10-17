@@ -12,7 +12,10 @@ import '../fetch_cubit.dart';
 typedef CategoriesCubit = FetchCubit<List<Category>>;
 
 class CategoriesPage extends StatelessWidget {
-  const new({super.key});
+  const new({super.key, this.onChanged});
+
+  /// Called after any add, rename, or delete so other screens can reload.
+  final VoidCallback? onChanged;
 
   Future<void> _nameDialog(BuildContext context, {Category? existing}) async {
     final api = context.read<Api>();
@@ -24,7 +27,10 @@ class CategoriesPage extends StatelessWidget {
         onSave: (name) => existing == null ? api.createCategory(name) : api.updateCategory(existing.id, name),
       ),
     );
-    if (saved == true && context.mounted) context.read<CategoriesCubit>().load();
+    if (saved == true && context.mounted) {
+      context.read<CategoriesCubit>().load();
+      onChanged?.call();
+    }
   }
 
   Future<void> _delete(BuildContext context, Category c) async {
@@ -41,9 +47,12 @@ class CategoriesPage extends StatelessWidget {
     if (ok != true || !context.mounted) return;
     try {
       await context.read<Api>().deleteCategory(c.id);
-      if (context.mounted) context.read<CategoriesCubit>().load();
-    } on ApiException catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      if (context.mounted) {
+        context.read<CategoriesCubit>().load();
+        onChanged?.call();
+      }
+    } catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -63,7 +72,13 @@ class CategoriesPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
         children: [
-          if (s.error != null) Text(s.error!, style: const TextStyle(color: Palette.over)),
+          if (s.error != null)
+            Row(children: [
+              Expanded(child: Text(s.error!, style: const TextStyle(color: Palette.over))),
+              TextButton(onPressed: context.read<CategoriesCubit>().load, child: const Text('Retry')),
+            ]),
+          if (s.data == null && s.error == null)
+            const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
           if (custom.isNotEmpty) ...[
             const _Heading('YOURS'),
             _Group([
@@ -160,10 +175,10 @@ class _NameDialogState extends State<_NameDialog> {
     try {
       await widget.onSave(name);
       if (mounted) Navigator.pop(context, true);
-    } on ApiException catch (e) {
+    } catch (e) {
       if (mounted) {
         setState(() {
-          _error = e.message;
+          _error = errorText(e);
           _busy = false;
         });
       }

@@ -113,6 +113,7 @@ class TransactionsPage extends StatelessWidget {
                   for (final (i, e) in g.indexed) ...[
                     if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16, color: Palette.divider),
                     _ExpenseRow(expense: e, onTap: () => onEdit(e), onDeleted: () {
+                      cubit.remove(e.id);
                       cubit.refresh();
                       onChanged();
                     }),
@@ -121,6 +122,8 @@ class TransactionsPage extends StatelessWidget {
               ),
             ],
             if (s.loading) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
+            if (s.error != null && !s.loading)
+              Center(child: TextButton(onPressed: cubit.refresh, child: const Text('Retry'))),
           ],
         ),
       ),
@@ -141,11 +144,12 @@ class _CategoryFilter extends StatelessWidget {
     final names = context.watch<FetchCubit<List<Category>>>().state.data?.map((c) => c.name).toList() ?? const [];
     return DropdownButton<String?>(
       isExpanded: true,
-      value: names.contains(selected) ? selected : null,
+      value: selected,
       underline: const SizedBox.shrink(),
       items: [
         const DropdownMenuItem(value: null, child: Text('All categories')),
         for (final n in names) DropdownMenuItem(value: n, child: Text(n)),
+        if (selected != null && !names.contains(selected)) DropdownMenuItem(value: selected, child: Text(selected!)),
       ],
       onChanged: (v) => context.read<ExpenseListCubit>().setFilter(month: month, category: v),
     );
@@ -173,8 +177,8 @@ class _ExpenseRow extends StatelessWidget {
     try {
       await context.read<Api>().deleteExpense(expense.id);
       return true;
-    } on ApiException catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
       return false;
     }
   }

@@ -36,7 +36,10 @@ class _BudgetsPageState extends State<BudgetsPage> {
   }
 
   Future<void> _edit({Budget? existing, required List<Budget> current}) async {
-    final categories = context.read<FetchCubit<List<Category>>>().state.data ?? const [];
+    final cubit = context.read<FetchCubit<List<Category>>>();
+    if (cubit.state.data == null) await cubit.load();
+    if (!mounted) return;
+    final categories = cubit.state.data ?? const <Category>[];
     final taken = {for (final b in current) b.categoryId ?? ''};
     final options = [
       if (!taken.contains('')) (id: '', label: 'Overall (all categories)'),
@@ -66,8 +69,8 @@ class _BudgetsPageState extends State<BudgetsPage> {
     try {
       await api.deleteBudget(b.id);
       _changed();
-    } on ApiException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -194,10 +197,10 @@ class _BudgetDialogState extends State<_BudgetDialog> {
         await widget.api.updateBudget(existing.id, amount);
       }
       if (mounted) Navigator.pop(context, true);
-    } on ApiException catch (e) {
+    } catch (e) {
       if (mounted) {
         setState(() {
-          _error = e.message;
+          _error = errorText(e);
           _busy = false;
         });
       }

@@ -14,6 +14,9 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// User-facing text for any error a call can throw.
+String errorText(Object e) => e is ApiException ? e.message : 'Something went wrong. Try again.';
+
 const _networkMessage = "Can't reach server. Check your connection and try again.";
 
 class ApiClient {
@@ -47,7 +50,7 @@ class ApiClient {
       throw const ApiException(null, _networkMessage);
     } on http.ClientException {
       throw const ApiException(null, _networkMessage);
-    } on SocketException {
+    } on IOException {
       throw const ApiException(null, _networkMessage);
     }
 

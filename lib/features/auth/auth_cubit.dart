@@ -25,7 +25,12 @@ class AuthCubit extends Cubit<AuthState> {
   final SessionStore store;
 
   Future<void> start() async {
-    final session = await store.read();
+    final ({String token, String email})? session;
+    try {
+      session = await store.read();
+    } catch (_) {
+      return emit(const AuthState(status: AuthStatus.loggedOut));
+    }
     if (session == null) return emit(const AuthState(status: AuthStatus.loggedOut));
     api.client.token = session.token;
     emit(AuthState(status: AuthStatus.loggedIn, email: session.email));
@@ -40,8 +45,8 @@ class AuthCubit extends Cubit<AuthState> {
       await store.save(r.token, userEmail);
       api.client.token = r.token;
       emit(AuthState(status: AuthStatus.loggedIn, email: userEmail));
-    } on ApiException catch (e) {
-      emit(AuthState(status: AuthStatus.loggedOut, error: e.message));
+    } catch (e) {
+      emit(AuthState(status: AuthStatus.loggedOut, error: errorText(e)));
     }
   }
 

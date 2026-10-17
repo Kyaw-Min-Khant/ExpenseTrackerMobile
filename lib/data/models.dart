@@ -72,7 +72,8 @@ class ExpenseInput {
         'categoryId': categoryId,
         'paymentMethod': method.api,
         'spentAt': dateKey(spentAt),
-        if (description != null && description!.trim().isNotEmpty) 'description': description!.trim(),
+        // Sent even when empty so an edit can clear the note (PUT only updates fields it receives).
+        if (description != null) 'description': description!.trim(),
       };
 }
 

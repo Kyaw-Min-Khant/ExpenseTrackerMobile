@@ -11,15 +11,19 @@ import 'features/shell.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final api = Api(ApiClient(baseUrl: const String.fromEnvironment('API_BASE_URL')));
+  final api = Api(
+    ApiClient(baseUrl: const String.fromEnvironment('API_BASE_URL')),
+  );
   final auth = AuthCubit(api, SessionStore())..start();
   runApp(App(api: api, auth: auth));
 }
 
 ThemeData _theme(Brightness brightness) {
   final light = brightness == Brightness.light;
-  final scheme = ColorScheme.fromSeed(seedColor: Palette.accent, brightness: brightness)
-      .copyWith(primary: light ? Palette.accent : null);
+  final scheme = ColorScheme.fromSeed(
+    seedColor: Palette.accent,
+    brightness: brightness,
+  ).copyWith(primary: light ? Palette.accent : null);
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: light ? Palette.bg : null,
@@ -38,6 +42,8 @@ ThemeData _theme(Brightness brightness) {
   );
 }
 
+final _navigator = GlobalKey<NavigatorState>();
+
 class App extends StatelessWidget {
   const new({super.key, required this.api, required this.auth});
 
@@ -50,17 +56,28 @@ class App extends StatelessWidget {
       value: api,
       child: BlocProvider.value(
         value: auth,
-        child: MaterialApp(
-          title: 'Expense Tracker',
-          theme: _theme(Brightness.light),
-          darkTheme: _theme(Brightness.dark),
-          home: BlocBuilder<AuthCubit, AuthState>(
-            buildWhen: (a, b) => a.status != b.status,
-            builder: (context, state) => switch (state.status) {
-              AuthStatus.unknown => const Scaffold(body: Center(child: CircularProgressIndicator())),
-              AuthStatus.loggedOut => const LoginPage(),
-              AuthStatus.loggedIn => Shell(email: state.email ?? ''),
-            },
+        // A logout (including a forced one on 401) closes any pushed page, sheet, or dialog.
+        child: BlocListener<AuthCubit, AuthState>(
+          listenWhen: (a, b) =>
+              a.status == AuthStatus.loggedIn &&
+              b.status == AuthStatus.loggedOut,
+          listener: (_, _) =>
+              _navigator.currentState?.popUntil((r) => r.isFirst),
+          child: MaterialApp(
+            navigatorKey: _navigator,
+            title: 'Expense Tracker',
+            theme: _theme(Brightness.light),
+            darkTheme: _theme(Brightness.dark),
+            home: BlocBuilder<AuthCubit, AuthState>(
+              buildWhen: (a, b) => a.status != b.status,
+              builder: (context, state) => switch (state.status) {
+                AuthStatus.unknown => const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                ),
+                AuthStatus.loggedOut => const LoginPage(),
+                AuthStatus.loggedIn => Shell(email: state.email ?? ''),
+              },
+            ),
           ),
         ),
       ),

@@ -16,10 +16,10 @@ void pushWithCategories(BuildContext context, Widget page) {
 }
 
 class MorePage extends StatelessWidget {
-  const new({super.key, required this.email, required this.onBudgetsChanged});
+  const new({super.key, required this.email, required this.onBudgetsChanged, required this.onCategoriesChanged});
 
   final String email;
-  final VoidCallback onBudgetsChanged;
+  final VoidCallback onBudgetsChanged, onCategoriesChanged;
 
   Future<void> _logout(BuildContext context) async {
     final ok = await showDialog<bool>(
@@ -80,7 +80,7 @@ class MorePage extends StatelessWidget {
                 title: const Text('Categories', style: TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: const Text('Defaults plus your own'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => pushWithCategories(context, const CategoriesPage()),
+                onTap: () => pushWithCategories(context, CategoriesPage(onChanged: onCategoriesChanged)),
               ),
             ]),
           ),

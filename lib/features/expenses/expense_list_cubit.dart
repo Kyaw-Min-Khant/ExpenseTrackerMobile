@@ -34,13 +34,27 @@ class ExpenseListCubit extends Cubit<ExpenseListState> {
   Future<void> refresh() => _load(1);
 
   Future<void> loadMore() async {
-    if (state.loading || !state.hasMore) return;
+    if (state.loading || !state.hasMore || state.error != null) return;
     await _load(state.page + 1);
   }
 
   Future<void> setFilter({required DateTime month, String? category}) {
     emit(ExpenseListState(month: month, category: category));
     return refresh();
+  }
+
+  /// Drops a deleted row right away, before the refresh comes back.
+  void remove(String id) {
+    final s = state;
+    emit(ExpenseListState(
+      month: s.month,
+      category: s.category,
+      items: s.items.where((e) => e.id != id).toList(),
+      page: s.page,
+      hasMore: s.hasMore,
+      loading: s.loading,
+      error: s.error,
+    ));
   }
 
   Future<void> _load(int page) async {
@@ -57,9 +71,9 @@ class ExpenseListCubit extends Cubit<ExpenseListState> {
         page: p.page,
         hasMore: p.hasMore,
       ));
-    } on ApiException catch (e) {
+    } catch (e) {
       if (isClosed || gen != _generation) return;
-      emit(_copy(state, loading: false, error: e.message));
+      emit(_copy(state, loading: false, error: errorText(e)));
     }
   }
 

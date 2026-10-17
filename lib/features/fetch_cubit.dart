@@ -24,13 +24,14 @@ class FetchCubit<T> extends Cubit<FetchState<T>> {
 
   /// Reloads the current month, keeping the old data on screen while it loads or if it fails.
   Future<void> load() async {
+    if (isClosed) return;
     final month = state.month;
     emit(FetchState(month: month, data: state.data, loading: true));
     try {
       final data = await _fetch(month);
       if (!isClosed && state.month == month) emit(FetchState(month: month, data: data));
-    } on ApiException catch (e) {
-      if (!isClosed && state.month == month) emit(FetchState(month: month, data: state.data, error: e.message));
+    } catch (e) {
+      if (!isClosed && state.month == month) emit(FetchState(month: month, data: state.data, error: errorText(e)));
     }
   }
 
