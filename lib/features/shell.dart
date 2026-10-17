@@ -12,6 +12,7 @@ import 'fetch_cubit.dart';
 import 'home/home_page.dart';
 import 'more/budgets_page.dart';
 import 'more/more_page.dart';
+import 'reports/reports_page.dart';
 
 class Shell extends StatefulWidget {
   const new({super.key, required this.email});
@@ -27,6 +28,7 @@ class _ShellState extends State<Shell> {
   late final status = StatusCubit(api.budgetStatus)..load();
   late final categories = FetchCubit<List<Category>>((_) => api.categories())..load();
   late final list = ExpenseListCubit(api)..refresh();
+  late final report = ReportCubit(api.monthlyReport)..load();
   int _tab = 0;
 
   @override
@@ -34,6 +36,7 @@ class _ShellState extends State<Shell> {
     status.close();
     categories.close();
     list.close();
+    report.close();
     super.dispose();
   }
 
@@ -47,6 +50,7 @@ class _ShellState extends State<Shell> {
     if (result == null || !mounted) return;
     status.load();
     list.refresh();
+    report.load();
     if (result.isEmpty) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(result.map((w) => w.message).join('\n')),
@@ -65,6 +69,7 @@ class _ShellState extends State<Shell> {
         BlocProvider.value(value: status),
         BlocProvider.value(value: categories),
         BlocProvider.value(value: list),
+        BlocProvider.value(value: report),
       ],
       child: Scaffold(
         body: IndexedStack(
@@ -77,8 +82,11 @@ class _ShellState extends State<Shell> {
                 setState(() => _tab = 1);
               },
             ),
-            TransactionsPage(onEdit: _openSheet, onChanged: status.load),
-            const Placeholder(),
+            TransactionsPage(onEdit: _openSheet, onChanged: () {
+              status.load();
+              report.load();
+            }),
+            const ReportsPage(),
             MorePage(email: widget.email, onBudgetsChanged: status.load),
           ],
         ),
