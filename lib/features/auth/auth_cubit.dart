@@ -1,1 +1,53 @@
 // Login, logout, and the saved session.
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../core/api_client.dart';
+import '../../data/api.dart';
+import 'session_store.dart';
+
+enum AuthStatus { unknown, loggedOut, loggedIn }
+
+class AuthState {
+  const AuthState({this.status = AuthStatus.unknown, this.email, this.busy = false, this.error});
+
+  final AuthStatus status;
+  final String? email;
+  final bool busy;
+  final String? error;
+}
+
+class AuthCubit extends Cubit<AuthState> {
+  AuthCubit(this.api, this.store) : super(const AuthState()) {
+    api.client.onUnauthorized = logout;
+  }
+
+  final Api api;
+  final SessionStore store;
+
+  Future<void> start() async {
+    final session = await store.read();
+    if (session == null) return emit(const AuthState(status: AuthStatus.loggedOut));
+    api.client.token = session.token;
+    emit(AuthState(status: AuthStatus.loggedIn, email: session.email));
+  }
+
+  Future<void> login(String email, String password) async {
+    final typed = email.trim();
+    emit(const AuthState(status: AuthStatus.loggedOut, busy: true));
+    try {
+      final r = await api.login(typed, password);
+      final userEmail = r.email ?? typed;
+      await store.save(r.token, userEmail);
+      api.client.token = r.token;
+      emit(AuthState(status: AuthStatus.loggedIn, email: userEmail));
+    } on ApiException catch (e) {
+      emit(AuthState(status: AuthStatus.loggedOut, error: e.message));
+    }
+  }
+
+  Future<void> logout() async {
+    await store.clear();
+    api.client.token = null;
+    if (!isClosed) emit(const AuthState(status: AuthStatus.loggedOut));
+  }
+}
