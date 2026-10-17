@@ -5,7 +5,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../core/palette.dart';
 import '../data/api.dart';
 import '../data/models.dart';
+import 'expenses/expense_list_cubit.dart';
 import 'expenses/expense_sheet.dart';
+import 'expenses/transactions_page.dart';
 import 'fetch_cubit.dart';
 import 'home/home_page.dart';
 
@@ -22,12 +24,14 @@ class _ShellState extends State<Shell> {
   late final Api api = context.read<Api>();
   late final status = StatusCubit(api.budgetStatus)..load();
   late final categories = FetchCubit<List<Category>>((_) => api.categories())..load();
+  late final list = ExpenseListCubit(api)..refresh();
   int _tab = 0;
 
   @override
   void dispose() {
     status.close();
     categories.close();
+    list.close();
     super.dispose();
   }
 
@@ -40,6 +44,7 @@ class _ShellState extends State<Shell> {
     );
     if (result == null || !mounted) return;
     status.load();
+    list.refresh();
     if (result.isEmpty) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(result.map((w) => w.message).join('\n')),
@@ -53,13 +58,20 @@ class _ShellState extends State<Shell> {
       providers: [
         BlocProvider.value(value: status),
         BlocProvider.value(value: categories),
+        BlocProvider.value(value: list),
       ],
       child: Scaffold(
         body: IndexedStack(
           index: _tab,
           children: [
-            HomePage(onManageBudgets: () {}, onCategoryTap: (_, _) {}),
-            const Placeholder(),
+            HomePage(
+              onManageBudgets: () {},
+              onCategoryTap: (category, month) {
+                list.setFilter(month: month, category: category);
+                setState(() => _tab = 1);
+              },
+            ),
+            TransactionsPage(onEdit: _openSheet, onChanged: status.load),
             const Placeholder(),
             const Placeholder(),
           ],
