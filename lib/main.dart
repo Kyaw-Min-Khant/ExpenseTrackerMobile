@@ -7,6 +7,7 @@ import 'data/api.dart';
 import 'features/auth/auth_cubit.dart';
 import 'features/auth/login_page.dart';
 import 'features/auth/session_store.dart';
+import 'features/shell.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -58,7 +59,7 @@ class App extends StatelessWidget {
             builder: (context, state) => switch (state.status) {
               AuthStatus.unknown => const Scaffold(body: Center(child: CircularProgressIndicator())),
               AuthStatus.loggedOut => const LoginPage(),
-              AuthStatus.loggedIn => const Scaffold(body: Center(child: Text('Logged in'))),
+              AuthStatus.loggedIn => Shell(email: state.email ?? ''),
             },
           ),
         ),
