@@ -10,6 +10,8 @@ import 'expenses/expense_sheet.dart';
 import 'expenses/transactions_page.dart';
 import 'fetch_cubit.dart';
 import 'home/home_page.dart';
+import 'more/budgets_page.dart';
+import 'more/more_page.dart';
 
 class Shell extends StatefulWidget {
   const new({super.key, required this.email});
@@ -52,6 +54,10 @@ class _ShellState extends State<Shell> {
     ));
   }
 
+  void _openBudgets() => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => BlocProvider.value(value: categories, child: BudgetsPage(onChanged: status.load)),
+      ));
+
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
@@ -65,7 +71,7 @@ class _ShellState extends State<Shell> {
           index: _tab,
           children: [
             HomePage(
-              onManageBudgets: () {},
+              onManageBudgets: _openBudgets,
               onCategoryTap: (category, month) {
                 list.setFilter(month: month, category: category);
                 setState(() => _tab = 1);
@@ -73,7 +79,7 @@ class _ShellState extends State<Shell> {
             ),
             TransactionsPage(onEdit: _openSheet, onChanged: status.load),
             const Placeholder(),
-            const Placeholder(),
+            MorePage(email: widget.email, onBudgetsChanged: status.load),
           ],
         ),
         floatingActionButton: _tab < 2
