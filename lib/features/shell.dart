@@ -2,8 +2,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../core/palette.dart';
 import '../data/api.dart';
 import '../data/models.dart';
+import 'expenses/expense_sheet.dart';
 import 'fetch_cubit.dart';
 import 'home/home_page.dart';
 
@@ -29,6 +31,22 @@ class _ShellState extends State<Shell> {
     super.dispose();
   }
 
+  Future<void> _openSheet([Expense? existing]) async {
+    final result = await showExpenseSheet(
+      context,
+      api: api,
+      categories: categories.state.data ?? const [],
+      existing: existing,
+    );
+    if (result == null || !mounted) return;
+    status.load();
+    if (result.isEmpty) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(result.map((w) => w.message).join('\n')),
+      backgroundColor: result.any((w) => w.exceeded) ? Palette.over : null,
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
@@ -46,6 +64,13 @@ class _ShellState extends State<Shell> {
             const Placeholder(),
           ],
         ),
+        floatingActionButton: _tab < 2
+            ? FloatingActionButton(
+                tooltip: 'Add expense',
+                onPressed: _openSheet,
+                child: const Icon(Icons.add),
+              )
+            : null,
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
           onDestinationSelected: (i) => setState(() => _tab = i),
