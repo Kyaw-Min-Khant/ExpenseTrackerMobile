@@ -12,7 +12,12 @@ import 'features/shell.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final api = Api(
-    ApiClient(baseUrl: const String.fromEnvironment('API_BASE_URL')),
+    ApiClient(
+      baseUrl: const String.fromEnvironment(
+        'API_BASE_URL',
+        defaultValue: 'https://messaging-socket-n24e.vercel.app',
+      ),
+    ),
   );
   final auth = AuthCubit(api, SessionStore())..start();
   runApp(App(api: api, auth: auth));
