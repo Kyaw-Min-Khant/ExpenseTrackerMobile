@@ -81,6 +81,13 @@ void main() {
     expect(calls, 0);
   });
 
+  test('auth service errors use "message" instead of "error"', () async {
+    final bad = clientWith((_) async => http.Response('{"success":false,"message":"Invalid credentials"}', 401));
+    expect((await thrown(bad.post('/v1/api/auth/login', {}))).message, 'Invalid credentials');
+    final missing = clientWith((_) async => http.Response('{"success":false,"message":"Email and password are required"}', 400));
+    expect((await thrown(missing.post('/v1/api/auth/login', {}))).message, 'Email and password are required');
+  });
+
   test('403 → gateway message', () async {
     final c = clientWith((_) async => http.Response('{"success":false,"error":"Forbidden"}', 403));
     final e = await thrown(c.get('/x'));

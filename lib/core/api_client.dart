@@ -63,7 +63,8 @@ class ApiClient {
     if (status >= 200 && status < 300 && json != null) return json;
     if (status == 401 && token != null) onUnauthorized?.call();
 
-    final apiError = json?['error'] is String ? json!['error'] as String : null;
+    // Expense service errors use "error"; the auth service uses "message".
+    final apiError = [json?['error'], json?['message']].whereType<String>().firstOrNull;
     throw ApiException(status, switch (status) {
       403 => 'Server configuration error (must go through gateway)',
       401 => apiError ?? 'Session expired',
