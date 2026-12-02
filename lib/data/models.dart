@@ -137,6 +137,24 @@ class BudgetWarning {
   }
 }
 
+/// What POST /expenses/scan read off a slip. A null field means the model couldn't read it.
+class SlipDraft {
+  const SlipDraft({this.amountMinor, this.categoryId, this.method, this.date, this.note});
+
+  SlipDraft.fromJson(Json j)
+      : amountMinor = j['amount'] == null ? null : parseMinor(j['amount'] as String),
+        categoryId = j['categoryId'] as String?,
+        method = j['paymentMethod'] == null ? null : PaymentMethod.fromApi(j['paymentMethod'] as String),
+        date = j['spentAt'] == null ? null : _date(j['spentAt']),
+        note = j['description'] as String?;
+
+  final int? amountMinor;
+  final String? categoryId;
+  final PaymentMethod? method;
+  final DateTime? date;
+  final String? note;
+}
+
 typedef Breakdown = ({String label, int totalMinor, int count});
 
 class MonthlyReport {

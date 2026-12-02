@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/palette.dart';
+import '../../core/wallet_card.dart';
 import '../auth/auth_cubit.dart';
 import 'budgets_page.dart';
 import 'categories_page.dart';
@@ -37,47 +38,50 @@ class MorePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final card = RoundedRectangleBorder(borderRadius: BorderRadius.circular(20));
+    final initial = email.isEmpty ? '?' : email[0].toUpperCase();
     return SafeArea(
+      bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
         children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(4, 0, 4, 16),
-            child: Text('More', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
+            child: Text('More', style: TextStyle(fontFamily: display, fontSize: 28, fontWeight: FontWeight.w700)),
           ),
-          Card(
-            margin: EdgeInsets.zero,
-            elevation: 0,
-            shape: card,
-            child: ListTile(
-              contentPadding: const EdgeInsets.all(14),
-              leading: const CircleAvatar(
+          WalletCard(
+            padding: const EdgeInsets.all(18),
+            child: Row(spacing: 14, children: [
+              CircleAvatar(
                 radius: 26,
-                backgroundColor: Palette.hero,
-                child: Icon(Icons.person_outline, color: Palette.heroBar),
+                backgroundColor: Colors.white.withValues(alpha: 0.14),
+                child: Text(initial,
+                    style: const TextStyle(fontFamily: display, fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
               ),
-              title: const Text('Logged in as', style: TextStyle(fontSize: 13, color: Palette.muted)),
-              subtitle: Text(email, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Palette.ink)),
-            ),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+                  const Text('Logged in as', style: TextStyle(fontSize: 13, color: Palette.heroText)),
+                  Text(email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+                ]),
+              ),
+            ]),
           ),
           const SizedBox(height: 20),
           Card(
-            margin: EdgeInsets.zero,
-            elevation: 0,
-            shape: card,
-            clipBehavior: Clip.antiAlias,
             child: Column(children: [
               ListTile(
-                leading: const Icon(Icons.account_balance_wallet_outlined, color: Palette.hero),
-                title: const Text('Budgets', style: TextStyle(fontWeight: FontWeight.w700)),
+                leading: const _IconSquare(Icons.account_balance_wallet_outlined),
+                title: const Text('Budgets'),
+                subtitle: const Text('Monthly limits, overall and per category'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => pushWithCategories(context, BudgetsPage(onChanged: onBudgetsChanged)),
               ),
-              const Divider(height: 1, indent: 16, endIndent: 16, color: Palette.divider),
+              const Divider(indent: 68, endIndent: 16),
               ListTile(
-                leading: const Icon(Icons.sell_outlined, color: Palette.hero),
-                title: const Text('Categories', style: TextStyle(fontWeight: FontWeight.w700)),
+                leading: const _IconSquare(Icons.sell_outlined),
+                title: const Text('Categories'),
                 subtitle: const Text('Defaults plus your own'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => pushWithCategories(context, CategoriesPage(onChanged: onCategoriesChanged)),
@@ -86,13 +90,9 @@ class MorePage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Card(
-            margin: EdgeInsets.zero,
-            elevation: 0,
-            shape: card,
-            clipBehavior: Clip.antiAlias,
             child: ListTile(
-              leading: const Icon(Icons.logout, color: Palette.over),
-              title: const Text('Log out', style: TextStyle(fontWeight: FontWeight.w800, color: Palette.over)),
+              leading: const _IconSquare(Icons.logout, color: Palette.over),
+              title: const Text('Log out', style: TextStyle(color: Palette.over)),
               onTap: () => _logout(context),
             ),
           ),
@@ -100,4 +100,19 @@ class MorePage extends StatelessWidget {
       ),
     );
   }
+}
+
+class _IconSquare extends StatelessWidget {
+  const new(this.icon, {this.color = Palette.accent});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+        child: Icon(icon, size: 20, color: color),
+      );
 }

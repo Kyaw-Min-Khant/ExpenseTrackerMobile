@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:expensetracker/core/api_client.dart';
 import 'package:expensetracker/data/api.dart';
@@ -121,5 +122,26 @@ void main() {
     expect(requests.single.url.path, '/v1/api/expenses/budgets/status');
     expect(requests.single.url.queryParameters, {'month': '2026-10'});
     expect(list.single.isOverall, isTrue);
+  });
+
+  test('scanSlip posts base64 image, nulls stay null', () async {
+    final api = apiReturning({
+      'success': true,
+      'data': {'amount': '12500.00', 'categoryId': 'c1', 'category': 'FOOD', 'paymentMethod': 'KBZ_PAY',
+        'spentAt': '2026-10-20', 'description': 'Lunch at Feel'},
+    });
+    final d = await api.scanSlip(Uint8List.fromList([1, 2, 3]));
+    expect(requests.single.method, 'POST');
+    expect(requests.single.url.path, '/v1/api/expenses/scan');
+    expect(jsonDecode(requests.single.body), {'image': base64Encode([1, 2, 3])});
+    expect([d.amountMinor, d.categoryId, d.method, d.date, d.note],
+        [1250000, 'c1', PaymentMethod.kbzPay, DateTime(2026, 10, 20), 'Lunch at Feel']);
+
+    final empty = await apiReturning({
+      'success': true,
+      'data': {'amount': null, 'categoryId': null, 'category': null, 'paymentMethod': null, 'spentAt': null,
+        'description': null},
+    }).scanSlip(Uint8List(0));
+    expect([empty.amountMinor, empty.categoryId, empty.method, empty.date, empty.note], everyElement(isNull));
   });
 }

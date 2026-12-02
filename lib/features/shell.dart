@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../core/palette.dart';
 import '../data/api.dart';
 import '../data/models.dart';
+import '../data/slip_reader.dart';
 import 'expenses/expense_list_cubit.dart';
 import 'expenses/expense_sheet.dart';
 import 'expenses/transactions_page.dart';
@@ -40,6 +41,14 @@ class _ShellState extends State<Shell> {
     super.dispose();
   }
 
+  /// Reloads everything that shows expense, budget, or category data.
+  /// [clearFilter] drops the transactions category filter (its category may be gone).
+  void _refreshAll({bool clearFilter = false}) {
+    status.load();
+    report.load();
+    clearFilter ? list.setFilter(month: list.state.month) : list.refresh();
+  }
+
   Future<void> _openSheet([Expense? existing]) async {
     if (categories.state.data == null) await categories.load();
     if (!mounted) return;
@@ -48,11 +57,10 @@ class _ShellState extends State<Shell> {
       api: api,
       categories: categories.state.data ?? const [],
       existing: existing,
+      slipReader: SlipReader(api),
     );
     if (result == null || !mounted) return;
-    status.load();
-    list.refresh();
-    report.load();
+    _refreshAll();
     if (result.isEmpty) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(result.map((w) => w.message).join('\n')),
@@ -61,7 +69,7 @@ class _ShellState extends State<Shell> {
   }
 
   void _openBudgets() => Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => BlocProvider.value(value: categories, child: BudgetsPage(onChanged: status.load)),
+        builder: (_) => BlocProvider.value(value: categories, child: BudgetsPage(onChanged: _refreshAll)),
       ));
 
   @override
@@ -74,6 +82,8 @@ class _ShellState extends State<Shell> {
         BlocProvider.value(value: report),
       ],
       child: Scaffold(
+        // Content scrolls under the floating nav pill.
+        extendBody: true,
         body: IndexedStack(
           index: _tab,
           children: [
@@ -84,19 +94,12 @@ class _ShellState extends State<Shell> {
                 setState(() => _tab = 1);
               },
             ),
-            TransactionsPage(onEdit: _openSheet, onChanged: () {
-              status.load();
-              report.load();
-            }),
+            TransactionsPage(onEdit: _openSheet, onChanged: _refreshAll),
             const ReportsPage(),
             MorePage(
               email: widget.email,
-              onBudgetsChanged: status.load,
-              onCategoriesChanged: () {
-                status.load();
-                report.load();
-                list.setFilter(month: list.state.month);
-              },
+              onBudgetsChanged: _refreshAll,
+              onCategoriesChanged: () => _refreshAll(clearFilter: true),
             ),
           ],
         ),
@@ -107,17 +110,25 @@ class _ShellState extends State<Shell> {
                 child: const Icon(Icons.add),
               )
             : null,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() => _tab = i),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-            NavigationDestination(
-                icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Transactions'),
-            NavigationDestination(
-                icon: Icon(Icons.bar_chart_outlined), selectedIcon: Icon(Icons.bar_chart), label: 'Reports'),
-            NavigationDestination(icon: Icon(Icons.more_horiz), label: 'More'),
-          ],
+        bottomNavigationBar: SafeArea(
+          minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(28),
+            child: NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: (i) => setState(() => _tab = i),
+              destinations: const [
+                NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+                NavigationDestination(
+                    icon: Icon(Icons.receipt_long_outlined),
+                    selectedIcon: Icon(Icons.receipt_long),
+                    label: 'Transactions'),
+                NavigationDestination(
+                    icon: Icon(Icons.bar_chart_outlined), selectedIcon: Icon(Icons.bar_chart), label: 'Reports'),
+                NavigationDestination(icon: Icon(Icons.more_horiz), label: 'More'),
+              ],
+            ),
+          ),
         ),
       ),
     );

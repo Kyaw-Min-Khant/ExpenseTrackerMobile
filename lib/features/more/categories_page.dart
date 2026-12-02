@@ -63,7 +63,7 @@ class CategoriesPage extends StatelessWidget {
     final custom = all.where((c) => !c.isDefault).toList();
     final defaults = all.where((c) => c.isDefault).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Categories'), backgroundColor: Colors.transparent),
+      appBar: AppBar(title: const Text('Categories')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _nameDialog(context),
         icon: const Icon(Icons.add),
@@ -80,12 +80,12 @@ class CategoriesPage extends StatelessWidget {
           if (s.data == null && s.error == null)
             const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
           if (custom.isNotEmpty) ...[
-            const _Heading('YOURS'),
+            const _Heading('Yours'),
             _Group([
               for (final c in custom)
                 ListTile(
-                  leading: Icon(categoryIcon(c.name), color: Palette.hero),
-                  title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  leading: CategoryBadge(c.name),
+                  title: Text(c.name),
                   subtitle: c.description == null ? null : Text(c.description!),
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     IconButton(
@@ -102,12 +102,12 @@ class CategoriesPage extends StatelessWidget {
                 ),
             ]),
           ],
-          const _Heading('DEFAULT'),
+          const _Heading('Default'),
           _Group([
             for (final c in defaults)
               ListTile(
-                leading: Icon(categoryIcon(c.name), color: Palette.hero),
-                title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                leading: CategoryBadge(c.name),
+                title: Text(c.name),
                 trailing: const Icon(Icons.lock_outline, size: 18, color: Palette.muted, semanticLabel: "Default, can't be changed"),
               ),
           ]),
@@ -124,8 +124,8 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-        child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Palette.muted)),
+        padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
+        child: Text(text, style: const TextStyle(fontFamily: display, fontSize: 17, fontWeight: FontWeight.w700)),
       );
 }
 
@@ -135,13 +135,7 @@ class _Group extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Card(
-        margin: EdgeInsets.zero,
-        elevation: 0,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Column(children: children),
-      );
+  Widget build(BuildContext context) => Card(child: Column(children: children));
 }
 
 class _NameDialog extends StatefulWidget {

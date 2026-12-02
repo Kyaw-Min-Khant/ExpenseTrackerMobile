@@ -40,6 +40,8 @@ void main() {
     expect(find.text('680,000 MMK'), findsOneWidget);
     expect(find.text('+520,000 MMK'), findsOneWidget);
     expect(find.text('FOOD'), findsOneWidget);
+    // The payment section sits below the donut and day chart, so scroll to it.
+    await tester.scrollUntilVisible(find.text('KBZPay'), 200);
     expect(find.text('KBZPay'), findsOneWidget);
     expect(find.text('276,000 MMK · 14 items'), findsOneWidget);
   });

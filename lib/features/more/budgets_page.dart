@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/api_client.dart';
 import '../../core/money.dart';
 import '../../core/palette.dart';
+import '../../core/wallet_card.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
 import '../expenses/category_icon.dart';
@@ -102,49 +103,49 @@ class _BudgetsPageState extends State<BudgetsPage> {
                         style: TextStyle(color: Palette.muted, height: 1.5)),
                     if (overall != null) ...[
                       const SizedBox(height: 16),
-                      Material(
-                        color: Palette.hero,
-                        borderRadius: BorderRadius.circular(20),
-                        clipBehavior: Clip.antiAlias,
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
-                          onTap: () => _edit(existing: overall, current: list),
-                          title: const Text('Overall monthly',
-                              style: TextStyle(color: Palette.heroText, fontWeight: FontWeight.w700)),
-                          subtitle: Text(formatMmk(overall.amountMinor),
-                              style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700)),
-                          trailing: IconButton(
+                      WalletCard(
+                        padding: const EdgeInsets.fromLTRB(20, 18, 8, 18),
+                        onTap: () => _edit(existing: overall, current: list),
+                        child: Row(children: [
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
+                              const Text('Overall monthly',
+                                  style: TextStyle(color: Palette.heroText, fontWeight: FontWeight.w600)),
+                              Text(formatMmk(overall.amountMinor),
+                                  style: const TextStyle(
+                                      fontFamily: display, color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700)),
+                            ]),
+                          ),
+                          IconButton(
                             tooltip: 'Delete overall budget',
                             color: Colors.white,
                             icon: const Icon(Icons.delete_outline),
                             onPressed: () => _delete(overall),
                           ),
-                        ),
+                        ]),
                       ),
                     ],
                     if (byCategory.isNotEmpty) ...[
                       const SizedBox(height: 20),
-                      const Text('BY CATEGORY',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Palette.muted)),
-                      const SizedBox(height: 8),
+                      const Text('By category',
+                          style: TextStyle(fontFamily: display, fontSize: 17, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 10),
                       Card(
-                        margin: EdgeInsets.zero,
-                        elevation: 0,
-                        clipBehavior: Clip.antiAlias,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                         child: Column(children: [
-                          for (final b in byCategory)
+                          for (final (i, b) in byCategory.indexed) ...[
+                            if (i > 0) const Divider(indent: 68, endIndent: 16),
                             ListTile(
                               onTap: () => _edit(existing: b, current: list),
-                              leading: Icon(categoryIcon(b.category!), color: Palette.hero),
-                              title: Text(b.category!, style: const TextStyle(fontWeight: FontWeight.w700)),
-                              subtitle: Text(formatMmk(b.amountMinor)),
+                              leading: CategoryBadge(b.category!),
+                              title: Text(b.category!),
+                              subtitle: Text(formatMmk(b.amountMinor), style: const TextStyle(fontFeatures: tabular)),
                               trailing: IconButton(
                                 tooltip: 'Delete ${b.category} budget',
                                 icon: const Icon(Icons.delete_outline),
                                 onPressed: () => _delete(b),
                               ),
                             ),
+                          ],
                         ]),
                       ),
                     ],

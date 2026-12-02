@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/api_client.dart';
 import '../../core/money.dart';
 import '../../core/month.dart';
+import '../../core/month_pill.dart';
 import '../../core/palette.dart';
 import '../../data/api.dart';
 import '../../data/models.dart';
@@ -30,25 +31,19 @@ class TransactionsPage extends StatelessWidget {
         final now = DateTime.now();
         final isCurrent = !s.month.isBefore(DateTime(now.year, now.month));
         return SafeArea(
+          bottom: false,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Padding(
-              padding: EdgeInsets.fromLTRB(20, 16, 20, 10),
-              child: Text('Transactions', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 12),
+              child: Text('Transactions', style: TextStyle(fontFamily: display, fontSize: 28, fontWeight: FontWeight.w700)),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
               child: Row(spacing: 8, children: [
-                IconButton(
-                  tooltip: 'Previous month',
-                  icon: const Icon(Icons.chevron_left),
-                  onPressed: () => cubit.setFilter(month: addMonths(s.month, -1), category: s.category),
-                ),
-                Text(monthLabel(s.month), style: const TextStyle(fontWeight: FontWeight.w800)),
-                IconButton(
-                  tooltip: 'Next month',
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed:
-                      isCurrent ? null : () => cubit.setFilter(month: addMonths(s.month, 1), category: s.category),
+                MonthPill(
+                  month: s.month,
+                  onPrevious: () => cubit.setFilter(month: addMonths(s.month, -1), category: s.category),
+                  onNext: isCurrent ? null : () => cubit.setFilter(month: addMonths(s.month, 1), category: s.category),
                 ),
                 Expanded(child: _CategoryFilter(selected: s.category, month: s.month)),
               ]),
@@ -94,28 +89,23 @@ class TransactionsPage extends StatelessWidget {
       child: RefreshIndicator(
         onRefresh: cubit.refresh,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
           children: [
             for (final g in groups) ...[
               Padding(
-                padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
+                padding: const EdgeInsets.fromLTRB(6, 18, 6, 8),
                 child: Row(children: [
                   Expanded(child: Text(shortDate(g.first.spentAt), style: _groupStyle)),
                   Text(formatMmk(g.fold(0, (sum, e) => sum + e.amountMinor)), style: _groupStyle),
                 ]),
               ),
               Card(
-                margin: EdgeInsets.zero,
-                elevation: 0,
-                clipBehavior: Clip.antiAlias,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                 child: Column(children: [
                   for (final (i, e) in g.indexed) ...[
-                    if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16, color: Palette.divider),
+                    if (i > 0) const Divider(indent: 68, endIndent: 16),
                     _ExpenseRow(expense: e, onTap: () => onEdit(e), onDeleted: () {
                       cubit.remove(e.id);
-                      cubit.refresh();
-                      onChanged();
+                      onChanged(); // refreshes the list too
                     }),
                   ],
                 ]),
@@ -131,7 +121,7 @@ class TransactionsPage extends StatelessWidget {
   }
 }
 
-const _groupStyle = TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Palette.muted);
+const _groupStyle = TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.muted, fontFeatures: tabular);
 
 class _CategoryFilter extends StatelessWidget {
   const new({required this.selected, required this.month});
@@ -142,16 +132,28 @@ class _CategoryFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final names = context.watch<FetchCubit<List<Category>>>().state.data?.map((c) => c.name).toList() ?? const [];
-    return DropdownButton<String?>(
-      isExpanded: true,
-      value: selected,
-      underline: const SizedBox.shrink(),
-      items: [
-        const DropdownMenuItem(value: null, child: Text('All categories')),
-        for (final n in names) DropdownMenuItem(value: n, child: Text(n)),
-        if (selected != null && !names.contains(selected)) DropdownMenuItem(value: selected, child: Text(selected!)),
-      ],
-      onChanged: (v) => context.read<ExpenseListCubit>().setFilter(month: month, category: v),
+    return Container(
+      height: 40,
+      padding: const EdgeInsets.only(left: 14, right: 6),
+      decoration: BoxDecoration(
+        color: selected == null ? Palette.surface : Palette.accentSoft,
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: selected == null ? Palette.divider : Palette.accent),
+      ),
+      child: DropdownButton<String?>(
+        isExpanded: true,
+        value: selected,
+        underline: const SizedBox.shrink(),
+        borderRadius: BorderRadius.circular(16),
+        icon: const Icon(Icons.expand_more, size: 20),
+        style: const TextStyle(fontFamily: 'Figtree', fontSize: 14, fontWeight: FontWeight.w600, color: Palette.ink),
+        items: [
+          const DropdownMenuItem(value: null, child: Text('All categories')),
+          for (final n in names) DropdownMenuItem(value: n, child: Text(n)),
+          if (selected != null && !names.contains(selected)) DropdownMenuItem(value: selected, child: Text(selected!)),
+        ],
+        onChanged: (v) => context.read<ExpenseListCubit>().setFilter(month: month, category: v),
+      ),
     );
   }
 }
@@ -186,6 +188,7 @@ class _ExpenseRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = expense;
+    final hasNote = e.description?.isNotEmpty == true;
     return Dismissible(
       key: ValueKey(e.id),
       direction: DismissDirection.endToStart,
@@ -199,21 +202,33 @@ class _ExpenseRow extends StatelessWidget {
       onDismissed: (_) => onDeleted(),
       child: ListTile(
         onTap: onTap,
-        leading: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(color: Palette.accentSoft, borderRadius: BorderRadius.circular(12)),
-          child: Icon(categoryIcon(e.category), size: 20, color: Palette.hero),
-        ),
-        title: Text(e.description?.isNotEmpty == true ? e.description! : e.category,
-            style: const TextStyle(fontWeight: FontWeight.w700)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+        leading: CategoryBadge(e.category),
+        title: Text(hasNote ? e.description! : e.category, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Row(spacing: 6, children: [
-          Flexible(child: Text('${e.category} · ${e.method.label}', overflow: TextOverflow.ellipsis)),
-          if (e.isRecurring) const Icon(Icons.repeat, size: 14, color: Palette.hero, semanticLabel: 'Recurring'),
+          // Without a note the title already names the category.
+          if (hasNote) Flexible(child: Text(e.category, overflow: TextOverflow.ellipsis)),
+          _MethodBadge(e.method),
+          if (e.isRecurring) const Icon(Icons.repeat, size: 14, color: Palette.accent, semanticLabel: 'Recurring'),
         ]),
         trailing: Text(formatMmk(e.amountMinor).replaceAll(' MMK', ''),
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+            style: const TextStyle(
+                fontFamily: display, fontSize: 16, fontWeight: FontWeight.w700, color: Palette.ink, fontFeatures: tabular)),
       ),
     );
   }
+}
+
+/// Small pill naming how it was paid.
+class _MethodBadge extends StatelessWidget {
+  const new(this.method);
+
+  final PaymentMethod method;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        decoration: BoxDecoration(color: Palette.bg, borderRadius: BorderRadius.circular(99)),
+        child: Text(method.label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Palette.muted)),
+      );
 }

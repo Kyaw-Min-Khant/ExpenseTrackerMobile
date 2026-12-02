@@ -4,7 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/money.dart';
 import '../../core/month.dart';
+import '../../core/month_pill.dart';
 import '../../core/palette.dart';
+import '../../core/wallet_card.dart';
 import '../../data/models.dart';
 import '../expenses/category_icon.dart';
 import '../fetch_cubit.dart';
@@ -13,7 +15,9 @@ typedef StatusCubit = FetchCubit<List<BudgetStatus>>;
 
 /// Text and bar colours for a budget's usage.
 ({Color text, Color bar}) budgetColors(double percentUsed, bool exceeded) {
-  if (exceeded || percentUsed >= 100) return (text: Palette.over, bar: Palette.overBar);
+  if (exceeded || percentUsed >= 100) {
+    return (text: Palette.over, bar: Palette.overBar);
+  }
   if (percentUsed >= 80) return (text: Palette.warn, bar: Palette.warnBar);
   return (text: Palette.ok, bar: Palette.okBar);
 }
@@ -21,7 +25,12 @@ typedef StatusCubit = FetchCubit<List<BudgetStatus>>;
 String _amount(int minor) => formatMmk(minor).replaceAll(' MMK', '');
 
 class HomePage extends StatelessWidget {
-  const new({super.key, required this.onManageBudgets, required this.onCategoryTap, this.now = DateTime.now});
+  const new({
+    super.key,
+    required this.onManageBudgets,
+    required this.onCategoryTap,
+    this.now = DateTime.now,
+  });
 
   final VoidCallback onManageBudgets;
   final void Function(String category, DateTime month) onCategoryTap;
@@ -35,24 +44,20 @@ class HomePage extends StatelessWidget {
         final today = now();
         final isCurrent = !s.month.isBefore(DateTime(today.year, today.month));
         return SafeArea(
+          bottom: false,
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-                child: Row(children: [
-                  IconButton(
-                    tooltip: 'Previous month',
-                    icon: const Icon(Icons.chevron_left),
-                    onPressed: () => cubit.setMonth(addMonths(s.month, -1)),
-                  ),
-                  Text(monthLabel(s.month),
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
-                  IconButton(
-                    tooltip: 'Next month',
-                    icon: const Icon(Icons.chevron_right),
-                    onPressed: isCurrent ? null : () => cubit.setMonth(addMonths(s.month, 1)),
-                  ),
-                ]),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: Row(
+                  children: [
+                    MonthPill(
+                      month: s.month,
+                      onPrevious: () => cubit.setMonth(addMonths(s.month, -1)),
+                      onNext: isCurrent ? null : () => cubit.setMonth(addMonths(s.month, 1)),
+                    ),
+                  ],
+                ),
               ),
               Expanded(child: _body(context, s, cubit, today, isCurrent)),
             ],
@@ -62,7 +67,13 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  Widget _body(BuildContext context, FetchState<List<BudgetStatus>> s, StatusCubit cubit, DateTime today, bool isCurrent) {
+  Widget _body(
+    BuildContext context,
+    FetchState<List<BudgetStatus>> s,
+    StatusCubit cubit,
+    DateTime today,
+    bool isCurrent,
+  ) {
     final data = s.data;
     if (data == null) {
       return s.error == null
@@ -76,9 +87,10 @@ class HomePage extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: cubit.load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
         children: [
-          if (s.error != null) _ErrorView(message: s.error!, onRetry: cubit.load, compact: true),
+          if (s.error != null)
+            _ErrorView(message: s.error!, onRetry: cubit.load, compact: true),
           overall == null
               ? _SetBudgetCard(onSet: onManageBudgets)
               : _Hero(status: overall, isCurrent: isCurrent, today: today),
@@ -86,24 +98,38 @@ class HomePage extends StatelessWidget {
             const SizedBox(height: 10),
             _Banner('${c.category} is at ${c.percentUsed.round()}% of budget'),
           ],
-          const SizedBox(height: 14),
-          Row(children: [
-            Text('By category', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-            const Spacer(),
-            TextButton(onPressed: onManageBudgets, child: const Text('Manage')),
-          ]),
-          if (categories.isNotEmpty)
-            Card(
-              margin: EdgeInsets.zero,
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              child: Column(children: [
-                for (final (i, c) in categories.indexed) ...[
-                  if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16, color: Palette.divider),
-                  _CategoryRow(status: c, onTap: () => onCategoryTap(c.category!, s.month)),
+          const SizedBox(height: 22),
+          Row(
+            children: [
+              const Text(
+                'By category',
+                style: TextStyle(fontFamily: display, fontSize: 18, fontWeight: FontWeight.w700),
+              ),
+              const Spacer(),
+              TextButton(onPressed: onManageBudgets, child: const Text('Manage')),
+            ],
+          ),
+          const SizedBox(height: 4),
+          // Two tiles per row; rows stretch so a tile pair always lines up.
+          for (var i = 0; i < categories.length; i += 2) ...[
+            if (i > 0) const SizedBox(height: 12),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  for (final c in categories.skip(i).take(2))
+                    Expanded(
+                      child: _CategoryTile(
+                        status: c,
+                        onTap: () => onCategoryTap(c.category!, s.month),
+                      ),
+                    ),
+                  if (i + 1 >= categories.length) const Expanded(child: SizedBox()),
                 ],
-              ]),
+              ),
             ),
+          ],
         ],
       ),
     );
@@ -111,7 +137,11 @@ class HomePage extends StatelessWidget {
 }
 
 class _Hero extends StatelessWidget {
-  const new({required this.status, required this.isCurrent, required this.today});
+  const new({
+    required this.status,
+    required this.isCurrent,
+    required this.today,
+  });
 
   final BudgetStatus status;
   final bool isCurrent;
@@ -123,59 +153,94 @@ class _Hero extends StatelessWidget {
     final dim = over ? Palette.overHeroText : Palette.heroText;
     final daysLeft = daysLeftInMonth(today);
     final pct = status.percentUsed.round();
-    final big = TextStyle(fontSize: 52, fontWeight: FontWeight.w700, letterSpacing: -1.5, height: 1, color: Colors.white);
-    final unit = TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: dim);
+    const big = TextStyle(
+      fontFamily: display,
+      fontSize: 52,
+      fontWeight: FontWeight.w700,
+      letterSpacing: -1.5,
+      height: 1.05,
+      color: Colors.white,
+    );
+    final unit = TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: dim);
     final small = TextStyle(fontSize: 14, color: dim);
 
     final List<Widget> top;
     if (!isCurrent) {
       top = [
-        Text('Spent ${formatMmk(status.spentMinor)} of ${formatMmk(status.limitMinor)}',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Colors.white)),
+        Text(
+          'Spent ${formatMmk(status.spentMinor)} of ${formatMmk(status.limitMinor)}',
+          style: const TextStyle(
+            fontFamily: display,
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
       ];
     } else if (over) {
       top = [
         Text('Over budget by', style: small.copyWith(fontWeight: FontWeight.w600)),
-        Text.rich(TextSpan(children: [
-          TextSpan(text: _amount(-status.remainingMinor), style: big),
-          TextSpan(text: ' MMK', style: unit),
-        ])),
-        Text(daysLeft == 1 ? 'on the last day of the month' : 'with $daysLeft days left', style: small),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: _amount(-status.remainingMinor), style: big),
+              TextSpan(text: ' MMK', style: unit),
+            ],
+          ),
+        ),
+        Text(
+          daysLeft == 1 ? 'on the last day of the month' : 'with $daysLeft days left',
+          style: small,
+        ),
       ];
     } else {
       top = [
         Text('You can spend', style: small.copyWith(fontWeight: FontWeight.w600)),
-        Text.rich(TextSpan(children: [
-          TextSpan(text: _amount(dailyAllowanceMinor(status.remainingMinor, daysLeft)), style: big),
-          TextSpan(text: ' MMK / day', style: unit),
-        ])),
-        Text(daysLeft == 1 ? 'for today' : 'for the next $daysLeft days', style: small),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: _amount(dailyAllowanceMinor(status.remainingMinor, daysLeft)),
+                style: big,
+              ),
+              TextSpan(text: ' MMK / day', style: unit),
+            ],
+          ),
+        ),
+        Text(
+          daysLeft == 1 ? 'for today' : 'for the next $daysLeft days',
+          style: small,
+        ),
       ];
     }
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
-      decoration: BoxDecoration(color: over ? Palette.overHero : Palette.hero, borderRadius: BorderRadius.circular(24)),
+    return WalletCard(
+      danger: over,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 4,
         children: [
           ...top,
-          Divider(height: 26, color: Colors.white.withValues(alpha: 0.14)),
+          const SizedBox(height: 22),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: (status.percentUsed / 100).clamp(0, 1),
+              minHeight: 6,
+              color: over ? const Color(0xFFFF8A80) : Palette.heroBar,
+              backgroundColor: Colors.white.withValues(alpha: 0.15),
+            ),
+          ),
+          const SizedBox(height: 6),
           Text(
             over
                 ? '${formatMmk(status.spentMinor)} of ${formatMmk(status.limitMinor)} spent · $pct%'
                 : '${formatMmk(status.remainingMinor)} left · $pct% used',
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white),
-          ),
-          const SizedBox(height: 4),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: (status.percentUsed / 100).clamp(0, 1),
-              minHeight: 8,
-              color: over ? const Color(0xFFF97066) : Palette.heroBar,
-              backgroundColor: Colors.white.withValues(alpha: 0.16),
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: Colors.white,
+              fontFeatures: tabular,
             ),
           ),
         ],
@@ -184,7 +249,7 @@ class _Hero extends StatelessWidget {
   }
 }
 
-class _CategoryRow extends StatelessWidget {
+class _CategoryTile extends StatelessWidget {
   const new({required this.status, required this.onTap});
 
   final BudgetStatus status;
@@ -194,39 +259,58 @@ class _CategoryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = budgetColors(status.percentUsed, status.exceeded);
     final pct = status.percentUsed.round();
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(spacing: 12, children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: Palette.accentSoft, borderRadius: BorderRadius.circular(12)),
-            child: Icon(categoryIcon(status.category!), size: 20, color: Palette.hero),
-          ),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 5, children: [
-              Row(children: [
-                Expanded(child: Text(status.category!, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
-                if (pct >= 80) Icon(Icons.warning_amber_rounded, size: 16, color: colors.text),
-                Text(' $pct%', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: colors.text)),
-              ]),
+    final left = status.remainingMinor;
+    return Card(
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  CategoryBadge(status.category!, size: 36),
+                  const Spacer(),
+                  if (pct >= 80) Icon(Icons.warning_amber_rounded, size: 18, color: colors.text),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                status.category!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Palette.muted),
+              ),
+              Text(
+                '$pct%',
+                style: TextStyle(
+                  fontFamily: display,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
+                  color: colors.text,
+                ),
+              ),
+              const Spacer(),
+              const SizedBox(height: 8),
               ClipRRect(
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: BorderRadius.circular(99),
                 child: LinearProgressIndicator(
                   value: (status.percentUsed / 100).clamp(0, 1),
-                  minHeight: 6,
+                  minHeight: 5,
                   color: colors.bar,
                   backgroundColor: Palette.track,
                 ),
               ),
-              Text('${_amount(status.spentMinor)} of ${formatMmk(status.limitMinor)}',
-                  style: const TextStyle(fontSize: 13, color: Palette.muted)),
-            ]),
+              const SizedBox(height: 8),
+              Text(
+                left >= 0 ? '${_amount(left)} left' : '${_amount(-left)} over',
+                style: const TextStyle(fontSize: 12, color: Palette.muted, fontFeatures: tabular),
+              ),
+            ],
           ),
-        ]),
+        ),
       ),
     );
   }
@@ -241,13 +325,26 @@ class _Banner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(color: Palette.warnSoft, borderRadius: BorderRadius.circular(16)),
-      child: Row(spacing: 12, children: [
-        const Icon(Icons.warning_amber_rounded, color: Palette.warn),
-        Expanded(
-          child: Text(text, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF7A3A06))),
-        ),
-      ]),
+      decoration: BoxDecoration(
+        color: Palette.warnSoft,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        spacing: 12,
+        children: [
+          const Icon(Icons.warning_amber_rounded, color: Palette.warn, size: 20),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF6B4408),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -259,28 +356,43 @@ class _SetBudgetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: Palette.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF8FA6A0), width: 1.5),
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 10,
+          children: [
+            const CircleAvatar(
+              radius: 22,
+              backgroundColor: Palette.accentSoft,
+              child: Icon(Icons.account_balance_wallet_outlined, color: Palette.accent),
+            ),
+            const SizedBox(height: 2),
+            const Text(
+              'Set a monthly budget to see your daily allowance',
+              style: TextStyle(
+                fontFamily: display,
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                height: 1.15,
+                color: Palette.ink,
+              ),
+            ),
+            const Text(
+              "Your daily allowance is what's left of your monthly budget, split over the days left in the month.",
+              style: TextStyle(fontSize: 14, height: 1.5, color: Palette.muted),
+            ),
+            const SizedBox(height: 4),
+            FilledButton.icon(
+              onPressed: onSet,
+              icon: const Icon(Icons.add),
+              label: const Text('Set budget'),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+            ),
+          ],
+        ),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
-        const Icon(Icons.account_balance_wallet_outlined, color: Palette.hero, size: 28),
-        const Text('Set a monthly budget to see your daily allowance',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, height: 1.15, color: Palette.ink)),
-        const Text(
-          "Your daily allowance is what's left of your monthly budget, split over the days left in the month.",
-          style: TextStyle(fontSize: 14, height: 1.5, color: Palette.muted),
-        ),
-        FilledButton.icon(
-          onPressed: onSet,
-          icon: const Icon(Icons.add),
-          label: const Text('Set budget'),
-          style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-        ),
-      ]),
     );
   }
 }
@@ -295,31 +407,45 @@ class _EmptyView extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 36),
-        child: Column(mainAxisSize: MainAxisSize.min, spacing: 14, children: [
-          const CircleAvatar(
-            radius: 52,
-            backgroundColor: Palette.accentSoft,
-            child: Icon(Icons.account_balance_wallet_outlined, size: 46, color: Palette.hero),
-          ),
-          const Text('Create your first budget', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
-          const Text(
-            'Set a monthly limit, then log expenses to see how much you can spend each day.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, height: 1.5, color: Palette.muted),
-          ),
-          FilledButton(
-            onPressed: onCreate,
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
-            child: const Text('Create budget'),
-          ),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 14,
+          children: [
+            const CircleAvatar(
+              radius: 48,
+              backgroundColor: Palette.accentSoft,
+              child: Icon(Icons.account_balance_wallet_outlined, size: 42, color: Palette.accent),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Create your first budget',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontFamily: display, fontSize: 26, fontWeight: FontWeight.w700),
+            ),
+            const Text(
+              'Set a monthly limit, then log expenses to see how much you can spend each day.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 15, height: 1.5, color: Palette.muted),
+            ),
+            const SizedBox(height: 4),
+            FilledButton(
+              onPressed: onCreate,
+              style: FilledButton.styleFrom(minimumSize: const Size(200, 52)),
+              child: const Text('Create budget'),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _ErrorView extends StatelessWidget {
-  const new({required this.message, required this.onRetry, this.compact = false});
+  const new({
+    required this.message,
+    required this.onRetry,
+    this.compact = false,
+  });
 
   final String message;
   final Future<void> Function() onRetry;
@@ -331,20 +457,26 @@ class _ErrorView extends StatelessWidget {
     if (compact) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Row(children: [
-          Expanded(child: Text(message, style: const TextStyle(color: Palette.over))),
-          retry,
-        ]),
+        child: Row(
+          children: [
+            Expanded(child: Text(message, style: const TextStyle(color: Palette.over))),
+            retry,
+          ],
+        ),
       );
     }
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
-        child: Column(mainAxisSize: MainAxisSize.min, spacing: 12, children: [
-          const Icon(Icons.cloud_off_outlined, size: 40, color: Palette.muted),
-          Text(message, textAlign: TextAlign.center),
-          retry,
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 12,
+          children: [
+            const Icon(Icons.cloud_off_outlined, size: 40, color: Palette.muted),
+            Text(message, textAlign: TextAlign.center),
+            retry,
+          ],
+        ),
       ),
     );
   }
